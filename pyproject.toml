@@ -1,0 +1,66 @@
+[build-system]
+requires = ["flit_core >=3.2,<4"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "precision_cath"
+version = "0.0.1"
+description = "Automated Port-A Catheter and Carina Detection in Chest X-rays"
+authors = [{ name = "proadress" }]
+
+readme = "README.md"
+classifiers = ["Programming Language :: Python :: 3"]
+dependencies = [
+  "faster-coco-eval>=1.6.8",
+  "loguru",
+  "matplotlib>=3.10.6",
+  "mkdocs",
+  "numpy>=2.2.6",
+  "opencv-python>=4.12.0.88",
+  "pandas>=2.3.2",
+  "pillow>=11.3.0",
+  "pip",
+  "plotly>=6.7.0",
+  "pycocotools>=2.0.10",
+  "pydicom>=3.0.1",
+  "pylibjpeg>=2.0",
+  "pylibjpeg-libjpeg>=2.1",
+  "python-dotenv",
+  "ruff",
+  "scienceplots>=2.2.1",
+  "scikit-image>=0.25.2",
+  "scikit-learn>=1.7.2",
+  "scipy",
+  "seaborn>=0.13.2",
+  "statannotations>=0.7.2",
+  "streamlit>=1.50.0",
+  "streamlit-image-coordinates>=0.4.0",
+  "tensorboard>=2.20.0",
+  "torch>=2.8.0",
+  "torchmetrics>=1.8.2",
+  "torchvision>=0.23.0",
+  "tqdm",
+  "typer",
+]
+requires-python = "~=3.13.0"
+
+
+[tool.ruff]
+line-length = 99
+src = ["precision_cath"]
+include = ["pyproject.toml", "precision_cath/**/*.py"]
+exclude = [
+  "precision_cath/external_dependencies/yhenon_retinanet/retinanet/*py",
+]
+[tool.ruff.lint]
+extend-select = ["I"] # Add import sorting
+
+[tool.ruff.lint.isort]
+known-first-party = ["precision_cath"]
+force-sort-within-sections = true
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+    "ty>=0.0.35",
+]

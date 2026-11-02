@@ -1,0 +1,5 @@
+{
+  "train": {"Cluster_0": ["1.png", "2.png"]},
+  "val": {"Cluster_0": ["3.png"]},
+  "test": {"Cluster_0": ["4.png"]}
+}

@@ -1,0 +1,5 @@
+# Paths are relative to the repository root.
+experiment_name: my_experiment
+dataset_split_file: data/interim/split.json
+coco_file: data/interim/annotations_coco.json
+image_folder: data/interim/png_crop
