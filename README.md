@@ -1,32 +1,23 @@
-# deep-learning-port-catheter-tip-carina-localization
+# Deep learning localization of implantable port catheter tip and carina on intraprocedural radiographs
 
-Research code for automated Port-A catheter tip and carina detection in chest
-X-rays.
+Research code accompanying this manuscript for automated implantable port
+catheter tip and carina localization on intraprocedural radiographs.
 
 This repository contains the Python pipeline used for DICOM preprocessing,
 COCO-style keypoint annotation, RetinaNet training, inference, clinical-distance
 metrics, and local review tools. It is intended as research software, not as a
 clinical product or medical device.
 
-## Public Release Notice
+## Availability and reproducibility
 
-The public code release is intentionally code-only. It does not include clinical
-data, DICOM files, derived PNG images, model weights, experiment outputs, paper
-drafts, reviewer documents, reports, or X-ray figures. Prepare and review your
-own de-identified data before running the pipeline.
+This is a code-only release. The study data, annotations, split files, trained
+weights, outputs and the complete experiment configuration are not included.
+You must prepare your own data and train a model before running inference. The
+repository cannot currently reproduce the manuscript results end to end. See
+[REPRODUCIBILITY.md](REPRODUCIBILITY.md) for the workflow and checks performed.
 
-Do not commit protected health information (PHI), raw DICOMs, model checkpoints,
-or local experiment outputs to a public repository.
-
-## Associated Manuscript
-
-This repository accompanies the research project:
-
-**Deep learning localization of implantable port catheter tip and carina on
-intraprocedural radiographs**
-
-Manuscript title supplied by the authors; publication details and citation will be
-added when available.
+The manuscript title was supplied by the authors. Publication details and a
+citation will be added when available.
 
 ## Installation
 
@@ -65,6 +56,27 @@ experiments/                # Local training and inference outputs
 The COCO file is expected to contain one image entry per case and keypoints for
 `PORTA` and `CARINA`.
 
+For example, the following is a synthetic annotation excerpt for one cropped
+image. It illustrates the fields used by the training loader; it is not a
+complete dataset or a usable train/validation/test split:
+
+```json
+{
+  "images": [{"id": 1, "file_name": "1.png", "width": 512, "height": 512,
+              "pixel_spacing": {"row": 0.2, "col": 0.2}}],
+  "annotations": [{"id": 1, "image_id": 1, "category_id": 1,
+                   "keypoints": [200, 300, 2, 250, 180, 2], "num_keypoints": 2}],
+  "categories": [{"id": 1, "name": "medical_keypoint",
+                  "keypoints": ["PORTA", "CARINA"], "skeleton": []}]
+}
+```
+
+Keypoints are `[x, y, visibility]` triples in `PORTA`, then `CARINA` order.
+The example coordinates correspond to the cropped image; verify the coordinate
+space and row/column spacing in millimeters per pixel against your source data.
+The converter stores DICOM metadata separately; ensure each image entry also
+has the top-level `pixel_spacing` object required by training and inference.
+
 ## Usage
 
 Convert local DICOMs into PNGs and update the annotation workspace:
@@ -84,6 +96,20 @@ Launch the Streamlit viewer and annotation/review interface:
 ```bash
 uv run streamlit run precision_cath/viewer_app.py
 ```
+
+Generate random and ResNet18/K-means-stratified folds from your annotations and
+cropped images:
+
+```bash
+uv run python -m tools.generate_splits --coco data/interim/annotations_coco.json \
+  --images data/interim/png_crop --output data/interim/split_json/stratified_10fold
+```
+
+This may download ImageNet pretrained weights. It uses all supplied images;
+filter annotations beforehand as needed. Features are fitted using the entire
+dataset, including held-out images, as in the study; consider this when
+interpreting generalization. Split files contain case identifiers and should
+remain private. The generator does not train models.
 
 Training requires cropped images, COCO annotations and a split JSON. The split
 file groups image filenames under `train`, `val` and `test`, each containing
@@ -123,6 +149,12 @@ uv run python -m tools.summarize_predictions experiments/EXPERIMENT/inference/pr
 The summary counts missing detections as failures. Prediction files contain
 case-level data and must remain private.
 
+For the historical fold-level statistical comparison, run
+`uv run python -m tools.compare_folds fold_rates.json` with `k1` and `k2` arrays
+of joint pass rates. Summarize each fold as above and verify its rates against
+the original experiment records. See [REPRODUCIBILITY.md](REPRODUCIBILITY.md)
+for the historical rounding procedure.
+
 View TensorBoard logs from local experiments:
 
 ```bash
@@ -146,42 +178,11 @@ precision_cath/
   quality_scores.py         # DICOM rendering quality scores
 ```
 
-## Split generation
-
-A research utility creates random and ResNet18/K-means-stratified folds from
-your own COCO annotations and cropped images:
-
-```bash
-uv run python -m tools.generate_splits --coco data/interim/annotations_coco.json \
-  --images data/interim/png_crop --output data/interim/split_json/stratified_10fold
-```
-
-It may download ImageNet pretrained weights. It uses all supplied images; filter
-annotations beforehand as needed. It writes study-specific image identifiers,
-so do not publish the output. Generating splits uses features from the entire
-dataset, including held-out images; this mirrors the study procedure and should
-be considered when interpreting generalization. The generator does not train
-models. The fold-level statistical comparison is available separately through
-`uv run python -m tools.compare_folds fold_rates.json`, where the JSON contains
-`k1` and `k2` arrays of fold-level joint pass rates. The statistical method and
-its defaults follow the historical analysis. Summarize each fold as above and
-provide its joint pass rate; verify the rates against the original experiment
-records before using the comparison.
-
-## Reproducibility limitations
-
-See [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for the workflow and checks.
-
-
-The repository does not include the original study data, split files, model
-weights, or the complete experiment configuration and analysis workflow.
-Consequently it cannot yet reproduce the manuscript results end to end. The
-training and evaluation code should be checked against the final manuscript
-and original experiment records before drawing reproduction claims.
-
 ## Privacy and Safety
 
 - Use only de-identified data in any public or shared environment.
+- Do not publish protected health information, raw DICOMs, case-level outputs,
+  split files or unreviewed model checkpoints.
 - Review generated PNGs and figures before sharing; image pixels can still
   contain burned-in identifiers.
 - The DICOM preprocessing code exports only non-identifying technical metadata
