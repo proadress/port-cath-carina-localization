@@ -1,0 +1,15 @@
+{
+  "results": [
+    {
+      "metrics": {
+        "PORTA": {"error_mm": {"euclidean": 5.0}},
+        "CARINA": {"error_mm": {"euclidean": 5.8}}
+      }
+    },
+    {
+      "metrics": {
+        "PORTA": {"error_mm": {"euclidean": 5.1}}
+      }
+    }
+  ]
+}

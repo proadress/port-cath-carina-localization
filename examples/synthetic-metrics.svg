@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="310" viewBox="0 0 900 310" role="img" aria-labelledby="title description">
+  <title id="title">How the joint landmark score works</title>
+  <desc id="description">Synthetic data only. Image A passes both inclusive thresholds. Image B exceeds the tip threshold and lacks a carina detection. One of two images passes.</desc>
+  <rect width="900" height="310" rx="14" fill="#101e31"/>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#f7fafc">
+    <text x="32" y="42" font-size="25" font-weight="bold">How the joint score works</text>
+    <text x="868" y="41" font-size="16" fill="#c0d2e6" text-anchor="end">Synthetic example · No patient data or model outputs</text>
+    <g fill="#c0d2e6" font-size="18">
+      <text x="32" y="94">Image</text>
+      <text x="166" y="94">Tip ≤ 5.0 mm</text>
+      <text x="406" y="94">Carina ≤ 5.8 mm</text>
+      <text x="698" y="94">Both pass?</text>
+    </g>
+    <path d="M32 110H868 M32 173H868 M32 236H868" stroke="#38516d"/>
+    <g font-size="21">
+      <text x="32" y="149">A</text>
+      <text x="32" y="212">B</text>
+      <g fill="#77e2cc">
+        <text x="166" y="149">5.0 mm</text>
+        <text x="406" y="149">5.8 mm</text>
+        <text x="698" y="149" font-weight="bold">Yes</text>
+      </g>
+      <g fill="#ffc88f">
+        <text x="166" y="212">5.1 mm</text>
+        <text x="406" y="212">Missing detection</text>
+        <text x="698" y="212" font-weight="bold">No</text>
+      </g>
+    </g>
+    <text x="32" y="280" font-size="21" font-weight="bold">Joint pass rate · 1 / 2 = 50%</text>
+    <text x="868" y="279" font-size="17" fill="#c0d2e6" text-anchor="end">Missing detections count as failures.</text>
+  </g>
+</svg>

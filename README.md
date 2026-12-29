@@ -1,25 +1,63 @@
 # Deep learning localization of implantable port catheter tip and carina on intraprocedural radiographs
 
-Research code accompanying this manuscript for automated implantable port
-catheter tip and carina localization on intraprocedural radiographs.
+This pipeline locates the tip of an implantable port catheter (`PORTA`) and the
+carina (`CARINA`) on radiographs taken during a procedure. It measures each
+landmark's distance from its annotation in millimeters and reports how often
+**both landmarks meet their error limits on the same image**.
 
-This repository contains the Python pipeline used for DICOM preprocessing,
-COCO-style keypoint annotation, RetinaNet training, inference, clinical-distance
-metrics, and local review tools. It is intended as research software, not as a
-clinical product or medical device.
+![Synthetic scoring example. Image A passes at both limits. Image B misses the carina and exceeds the tip limit. One of two passes.](examples/synthetic-metrics.svg)
+
+## Try the scoring step
+
+Run this command from the repository root with Python 3.13. It uses only the
+standard library and needs no images, model weights or GPU.
+
+```bash
+python3 -m tools.summarize_predictions examples/synthetic-metrics.json
+```
+
+The [two synthetic records](examples/synthetic-metrics.json) use the errors from
+the [summary test](tests/test_summarize_predictions.py). They illustrate the
+scoring rules only. **These are synthetic inputs, unrelated to patients or model performance.**
+
+- Image A passes at the exact limits of 5.0 mm for the tip and 5.8 mm for the carina.
+- Image B has a tip error of 5.1 mm and no carina entry. It stays in the denominator.
+
+Look for `pass_rates.both` of `0.5` and `missing_detections.carina` of `1`.
+The [summary tool](tools/summarize_predictions.py) reads precomputed errors.
+During [inference](precision_cath/predict.py), the pipeline multiplies the
+horizontal offset by column spacing and the vertical offset by row spacing,
+then computes the Euclidean distance for each landmark.
+
+## Research workflow
+
+```mermaid
+flowchart TD
+    A["Local DICOM radiographs"] --> B["Convert to PNG and crop borders"]
+    B --> C["Annotate PORTA and CARINA in COCO format"]
+    C --> D["Generate random and cluster-stratified folds"]
+    D --> E["Train RetinaNet per fold"]
+    E --> F["Run inference and compute landmark errors"]
+    F --> G["Summarize pass rates per fold"]
+    S["Synthetic error records"] -.-> G
+    G --> H["Compare joint pass rates across folds"]
+```
+
+**Research use only.** The scoring limits are study evaluation criteria.
+This software has no clinical validation or clearance for patient care.
 
 ## Availability and reproducibility
 
-This is a code-only release. The study data, annotations, split files, trained
+This release contains code and synthetic examples. The study data, annotations, split files, trained
 weights, outputs and the complete experiment configuration are not included.
 You must prepare your own data and train a model before running inference. The
 repository cannot currently reproduce the manuscript results end to end. See
 [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for the workflow and checks performed.
 
-The manuscript title was supplied by the authors. Publication details and a
+The authors supplied the manuscript title shown at the top of this page. Publication details and a
 citation will be added when available.
 
-## Installation
+## Install the full pipeline
 
 Prerequisites:
 
@@ -39,7 +77,7 @@ uv run ruff check precision_cath tools tests
 uv run pytest
 ```
 
-## Data Layout
+## Data layout
 
 The default paths follow the project layout below. Dataset contents are ignored
 by git and must be created locally.
@@ -77,7 +115,7 @@ space and row/column spacing in millimeters per pixel against your source data.
 The converter stores DICOM metadata separately; ensure each image entry also
 has the top-level `pixel_spacing` object required by training and inference.
 
-## Usage
+## Run with your own data
 
 Convert local DICOMs into PNGs and update the annotation workspace:
 
@@ -106,9 +144,9 @@ uv run python -m tools.generate_splits --coco data/interim/annotations_coco.json
 ```
 
 This may download ImageNet pretrained weights. It uses all supplied images;
-filter annotations beforehand as needed. Features are fitted using the entire
-dataset, including held-out images, as in the study; consider this when
-interpreting generalization. Split files contain case identifiers and should
+filter annotations beforehand as needed. As in the study, feature standardization and
+clustering use the entire dataset, including held-out images. This limits
+what the evaluation can establish about generalization to unseen data. Split files contain case identifiers and should
 remain private. The generator does not train models.
 
 Training requires cropped images, COCO annotations and a split JSON. The split
@@ -161,7 +199,7 @@ View TensorBoard logs from local experiments:
 uv run tensorboard --logdir experiments
 ```
 
-## Project Structure
+## Project structure
 
 ```text
 precision_cath/
@@ -178,7 +216,7 @@ precision_cath/
   quality_scores.py         # DICOM rendering quality scores
 ```
 
-## Privacy and Safety
+## Privacy and safety
 
 - Use only de-identified data in any public or shared environment.
 - Do not publish protected health information, raw DICOMs, case-level outputs,
